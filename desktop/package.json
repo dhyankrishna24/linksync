@@ -5,6 +5,7 @@
   "main": "dist-electron/main/index.js",
   "author": "DHYAN Krishna M <anupuknambiar@gmail.com>",
   "scripts": {
+    "start": "electron .",
     "dev": "vite",
     "build": "tsc && vite build",
     "build:electron": "tsc -p tsconfig.electron.json",
