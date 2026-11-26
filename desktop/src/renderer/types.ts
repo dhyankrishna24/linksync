@@ -4,7 +4,9 @@ export interface DeviceInfo {
   model: string;
   androidVersion: string;
   ip: string;
-  port: number;
+  port?: number;
+  httpPort?: number;
+  wsPort?: number;
   batteryLevel: number;
   isCharging: boolean;
   chargingType: 'ac' | 'usb' | 'wireless' | 'none';

@@ -2,7 +2,8 @@
   "name": "linksync-desktop",
   "version": "1.0.0",
   "description": "Cross-platform Phone Link alternative with bidirectional clipboard syncing, notifications, SMS, calls, photo gallery, screen mirroring, file transfer, and device control.",
-  "main": "dist-electron/main.js",
+  "main": "dist-electron/main/index.js",
+  "author": "DHYAN Krishna M <anupuknambiar@gmail.com>",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
