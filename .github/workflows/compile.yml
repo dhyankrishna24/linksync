@@ -48,7 +48,7 @@ jobs:
           retention-days: 14
 
   compile-desktop:
-    name: Compile Desktop App (Windows)
+    name: Compile Desktop App (Windows Standalone Exe)
     runs-on: windows-latest
 
     steps:
@@ -60,32 +60,32 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install Desktop Dependencies
+      - name: Install Frontend Dependencies
         working-directory: ./desktop
         run: npm install
 
-      - name: Build Web App & Electron Main
+      - name: Build Web App Bundle
+        working-directory: ./desktop
+        run: npm run build
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Desktop Python Dependencies
         working-directory: ./desktop
         run: |
-          npm run build
-          npm run build:electron
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Package Windows Binary
+      - name: Package Native Windows Executable (PyInstaller)
         working-directory: ./desktop
-        run: npx electron-builder --win
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pyinstaller --noconsole --onefile --name=LinkSync --distpath release --add-data "dist;dist" main.py
 
-      - name: Upload Desktop Installer Artifact
+      - name: Upload Desktop Standalone Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LinkSync-Desktop-Windows-Installer
-          path: desktop/release/*.exe
-          retention-days: 14
-
-      - name: Upload Desktop Portable/Unpacked Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: LinkSync-Desktop-Windows-Portable
-          path: desktop/release/win-unpacked/
+          name: LinkSync-Desktop-Windows-Exe
+          path: desktop/release/LinkSync.exe
           retention-days: 14

@@ -4,6 +4,66 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LinkSync - Phone Link Pro</title>
+    <script>
+      // Desktop Integration Bridge (Native Python WebView2 & Web Fallback)
+      window._linksyncClipboardListeners = [];
+      window._linksyncDeviceListeners = [];
+
+      window.linksync = {
+        writeClipboard: function(text) {
+          if (window.pywebview && window.pywebview.api && window.pywebview.api.write_clipboard) {
+            return window.pywebview.api.write_clipboard(text);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text);
+          }
+        },
+        onClipboardChanged: function(callback) {
+          window._linksyncClipboardListeners.push(callback);
+          return function() {
+            window._linksyncClipboardListeners = window._linksyncClipboardListeners.filter(function(cb) { return cb !== callback; });
+          };
+        },
+        showNotification: function(title, message) {
+          if (window.pywebview && window.pywebview.api && window.pywebview.api.show_notification) {
+            return window.pywebview.api.show_notification(title, message);
+          }
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification(title, { body: message });
+          }
+        },
+        openFolder: function(path) {
+          if (window.pywebview && window.pywebview.api && window.pywebview.api.open_folder) {
+            return window.pywebview.api.open_folder(path || "");
+          }
+        },
+        discoverDevices: function() {
+          if (window.pywebview && window.pywebview.api && window.pywebview.api.discover_devices) {
+            return window.pywebview.api.discover_devices();
+          }
+        },
+        onDeviceDiscovered: function(callback) {
+          window._linksyncDeviceListeners.push(callback);
+          return function() {
+            window._linksyncDeviceListeners = window._linksyncDeviceListeners.filter(function(cb) { return cb !== callback; });
+          };
+        }
+      };
+
+      // Dispatched from Python when host clipboard changes
+      window.__dispatchDesktopClipboard = function(text) {
+        window._linksyncClipboardListeners.forEach(function(cb) {
+          try { cb(text); } catch (e) { console.error(e); }
+        });
+      };
+
+      // Dispatched from Python when phone device is discovered
+      window.__dispatchDeviceDiscovered = function(device) {
+        window._linksyncDeviceListeners.forEach(function(cb) {
+          try { cb(device); } catch (e) { console.error(e); }
+        });
+      };
+    </script>
   </head>
   <body class="bg-slate-900 text-slate-100 select-none overflow-hidden font-sans">
     <div id="root"></div>

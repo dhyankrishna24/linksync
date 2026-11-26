@@ -22,6 +22,15 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# Python & PyInstaller
+__pycache__/
+*.py[cod]
+*$py.class
+*.spec
+build/
+desktop/build/
+desktop/release/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

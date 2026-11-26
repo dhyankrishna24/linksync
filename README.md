@@ -1,11 +1,11 @@
 # LinkSync Pro 📱⚡💻
 
-> The ultimate open-source Microsoft Phone Link & KDE Connect alternative with full feature parity, bidirectional clipboard syncing, screen mirroring with touch control, notification quick replies, SMS, phone calls, photo gallery, and wireless file transfer.
+> The ultimate open-source Microsoft Phone Link & KDE Connect alternative with full feature parity, bidirectional clipboard syncing, screen mirroring with touch control, notification quick replies, SMS, phone calls, photo gallery, wireless file transfer, and native Windows integration without bloated runtimes (Zero Electron).
 
 [![Compile LinkSync (Android & Desktop)](https://github.com/dhyankrishna24/linksync/actions/workflows/compile.yml/badge.svg)](https://github.com/dhyankrishna24/linksync/actions/workflows/compile.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-indigo.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-emerald.svg)](https://developer.android.com)
-[![Desktop](https://img.shields.io/badge/Desktop-Windows%20%7C%20Linux%20%7C%20macOS-blue.svg)](https://www.electronjs.org/)
+[![Desktop](https://img.shields.io/badge/Desktop-Native%20Windows%20(No%20Electron)-blue.svg)](https://github.com/dhyankrishna24/linksync)
 
 ---
 
@@ -13,7 +13,7 @@
 
 | Feature | Microsoft Phone Link | KDE Connect | **LinkSync Pro** |
 | :--- | :---: | :---: | :---: |
-| **Bidirectional Clipboard Sync** | ✅ (Samsung only) | ✅ | **✅ (All Android devices)** |
+| **Bidirectional Clipboard Sync** | ✅ (Samsung only) | ✅ | **✅ (All Android devices via Win32 ctypes)** |
 | **Notification Mirroring** | ✅ | ✅ | **✅ (With App Icons & Times)** |
 | **Inline Quick Replies** | ✅ | ⚠️ Limited | **✅ (WhatsApp, Telegram, SMS, Slack, etc.)** |
 | **SMS Threads & Messaging** | ✅ | ✅ | **✅ (Real-time Delivery & Compose)** |
@@ -28,6 +28,7 @@
 | **Ringer Mode Controls** | ⚠️ Read-only | ❌ | **✅ (Normal, Vibrate, Silent Toggles)** |
 | **Torch / Flashlight Control** | ❌ | ❌ | **✅ (One-click Toggle)** |
 | **Zero-Config Discovery** | ❌ (Microsoft Account) | ✅ | **✅ (Local UDP Broadcast + QR Code)** |
+| **No Electron (Lightweight)** | ❌ (Heavy) | ❌ | **✅ (Pure Edge WebView2 + Python ~18MB Exe)** |
 | **Compilation via GitHub Actions**| ❌ | ❌ | **✅ (Automated Multi-platform CI/CD)** |
 
 ---
@@ -52,12 +53,12 @@
                         │ (HTTP REST + WebSockets + UDP)
 ┌───────────────────────▼───────────────────────┐
 │              LinkSync Desktop App             │
-│    (Electron • React 18 • TypeScript • Vite)  │
+│   (Native Win32 • WebView2 • React 18 • Vite) │
 │                                               │
-│  ├─ Electron Main Process (Tray & Windows API)│
-│  ├─ Native Windows Clipboard Poller & Watcher │
+│  ├─ Native Windows Clipboard Poller (Win32)   │
+│  ├─ UDP Discovery Client & Auto-Pinger        │
 │  ├─ Native Windows Toast Notifications        │
-│  ├─ High-speed File Transfer Receiver         │
+│  ├─ Embedded Zero-Config HTTP/SPA Server      │
 │  └─ React Fluent Dashboard & Canvas Streamer  │
 └───────────────────────────────────────────────┘
 ```
@@ -81,14 +82,17 @@
   - `MediaStore` photo gallery queries.
 
 ### 2. Desktop Application (`desktop/`)
-- **Cross-Platform Electron + React**: Built with React 18, TypeScript, Tailwind CSS, and Lucide icons.
-- **Native Clipboard Synchronization**: Automatic bidirectional syncing with history.
-- **Screen Mirroring Viewer**: Canvas-based frame renderer with virtual Android navigation buttons (Back, Home, Recents).
-- **In-App Dialer & SMS Messenger**: iMessage/Phone Link style layout.
+- **Native Windows & Non-Electron**: Built with Python + Microsoft Edge WebView2 + React 18 + Tailwind CSS.
+- **Native Clipboard Synchronization**: Pure Win32 ctypes 64-bit clipboard listener with automatic bidirectional syncing.
+- **UDP Zero-Conf Discovery**: Automatically finds any Android phone running LinkSync on your Wi-Fi network.
+- **Screen Mirroring Viewer**: Canvas-based frame renderer with virtual Android navigation buttons (Back, Home, Recents) and touch input simulation.
+- **In-App Dialer & SMS Messenger**: Real-time SMS threads and phone dialer.
 - **Wireless File Transfer Drawer**: Drag-and-drop to send files directly to phone.
 
 ### 3. GitHub Actions Workflows (`.github/workflows/`)
-- `compile.yml`: Automatically compiles the Android APK and Windows Desktop binary on every push or manual trigger, uploading downloadable artifacts directly to GitHub.
+- `compile.yml`: Automatically compiles both:
+  1. The Android APK (`LinkSync-Android-Debug-APK`)
+  2. The standalone Windows Desktop executable (`LinkSync-Desktop-Windows-Exe`)
 
 ---
 
@@ -100,17 +104,15 @@ This project is configured to compile automatically using GitHub Actions:
 2. Navigate to **Actions** in your GitHub repository.
 3. The **Compile LinkSync (Android & Desktop)** workflow will automatically trigger:
    - **`compile-android`**: Sets up JDK 17 & Android SDK 35, compiles the APK with `./gradlew assembleDebug`, and uploads `LinkSync-Android-Debug-APK`.
-   - **`compile-desktop`**: Sets up Node 20, runs `npm run build && npm run build:electron`, packages the Windows binary, and uploads `LinkSync-Desktop-Windows`.
+   - **`compile-desktop`**: Sets up Node 20 & Python 3.12, builds the frontend bundle, compiles the single-file executable with PyInstaller, and uploads `LinkSync-Desktop-Windows-Exe`.
 4. Download the compiled artifacts directly from the GitHub Actions run summary!
 
 ---
 
-## 💻 Local Development & Building
+## 💻 Local Execution & Development
 
-### Prerequisites
-- **Node.js** (v18+) & **npm**
-- **Java Development Kit (JDK 17+)**
-- **Android SDK** (Platforms 34/35)
+### 1-Click Launch (Windows)
+Double-click `run.bat` in the root folder. It will check dependencies and start LinkSync Desktop immediately.
 
 ### Android App
 ```bash
@@ -122,10 +124,13 @@ The output APK will be generated at:
 
 ### Desktop App
 ```bash
+# Run locally with Python:
+python main.py
+
+# Or package into a single standalone .exe:
 cd desktop
-npm install
-npm run dev          # Run in development mode
-npm run package      # Build Windows installer/portable binary
+npm run build
+pyinstaller --noconsole --onefile --name=LinkSync --distpath release --add-data "dist;dist" main.py
 ```
 
 ---
