@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">LinkSync</string>
+    <string name="service_running">LinkSync is active and ready to sync</string>
+    <string name="channel_name">LinkSync Background Service</string>
+    <string name="channel_desc">Keeps LinkSync connected to your PC</string>
+    <string name="accessibility_service_desc">Allows your PC to control your phone screen via mouse clicks, taps, and swipes</string>
+    <string name="notification_access_title">Notification Access</string>
+    <string name="clipboard_sync_title">Clipboard Sync</string>
+</resources>
