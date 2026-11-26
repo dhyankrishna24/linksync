@@ -96,7 +96,8 @@ class NotificationCollectorService : NotificationListenerService() {
                 putCharSequence(remoteInput.resultKey, replyText)
             }
             RemoteInput.addResultsToIntent(arrayOf(remoteInput), intent, bundle)
-            action.actionIntent.send(this, 0, intent)
+            val pendingIntent = action.actionIntent ?: return false
+            pendingIntent.send(this, 0, intent)
             Log.i(TAG, "Sent quick reply for notification $key")
             true
         } catch (e: Exception) {
