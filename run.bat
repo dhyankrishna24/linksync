@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 title LinkSync Desktop Launcher
 echo ===================================================
 echo             LinkSync - Phone Link Pro
@@ -21,4 +22,5 @@ if %ERRORLEVEL% neq 0 (
 )
 
 echo Starting LinkSync Desktop...
+set PYTHONPATH=%~dp0;%~dp0desktop;%PYTHONPATH%
 python main.py

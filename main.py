@@ -1,12 +1,17 @@
 import os
 import sys
 
-# Ensure current directory is in python path
-current_dir = os.path.dirname(os.path.abspath(__file__))
-if current_dir not in sys.path:
-    sys.path.insert(0, current_dir)
+# Ensure repository root and desktop folder are in python path
+root_dir = os.path.dirname(os.path.abspath(__file__))
+desktop_dir = os.path.join(root_dir, 'desktop')
+for p in (root_dir, desktop_dir):
+    if p and p not in sys.path:
+        sys.path.insert(0, p)
 
-from desktop.main import start_app
+try:
+    from desktop.main import start_app
+except ModuleNotFoundError:
+    from main import start_app
 
 if __name__ == '__main__':
     start_app()

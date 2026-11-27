@@ -1,14 +1,27 @@
 import os
 import sys
+
+# Ensure both current directory and parent directory are on sys.path
+_current_dir = os.path.dirname(os.path.abspath(__file__))
+_parent_dir = os.path.dirname(_current_dir)
+for _p in (_current_dir, _parent_dir):
+    if _p and _p not in sys.path:
+        sys.path.insert(0, _p)
+
 import json
 import time
 import subprocess
 import threading
 import webview
 
-from desktop.clipboard_helper import clipboard
-from desktop.discovery import discovery
-from desktop.server import LocalAppServer
+try:
+    from desktop.clipboard_helper import clipboard
+    from desktop.discovery import discovery
+    from desktop.server import LocalAppServer
+except ModuleNotFoundError:
+    from clipboard_helper import clipboard
+    from discovery import discovery
+    from server import LocalAppServer
 
 class DesktopApi:
     """Exposed to JavaScript running in WebView2."""
