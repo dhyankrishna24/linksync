@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bell,
   MessageSquare,
@@ -9,7 +9,13 @@ import {
   Clipboard,
   Send,
   ArrowRight,
-  BatteryCharging
+  BatteryCharging,
+  Wifi,
+  Usb,
+  Search,
+  AlertCircle,
+  CheckCircle2,
+  RefreshCw
 } from 'lucide-react';
 import { DeviceInfo, NotificationItem, SmsThread, PhotoItem } from '../types';
 import { ViewType } from './Sidebar';
@@ -26,6 +32,11 @@ interface DashboardViewProps {
   onReplyNotification: (key: string, text: string) => void;
   onDismissNotification: (key: string) => void;
   onOpenPhoto: (photo: PhotoItem) => void;
+  onConnectIp?: (ip: string) => void;
+  onConnectUsb?: () => void;
+  onOpenPairing?: () => void;
+  connectionStatus?: string;
+  isConnecting?: boolean;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -39,10 +50,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
   onReplyNotification,
   onDismissNotification,
-  onOpenPhoto
+  onOpenPhoto,
+  onConnectIp,
+  onConnectUsb,
+  onOpenPairing,
+  connectionStatus,
+  isConnecting
 }) => {
-  const [clipInput, setClipInput] = React.useState('');
-  const [replyInputs, setReplyInputs] = React.useState<Record<string, string>>({});
+  const [clipInput, setClipInput] = useState('');
+  const [manualIp, setManualIp] = useState('');
+  const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
 
   const handleSendClip = () => {
     if (clipInput.trim()) {
@@ -70,10 +87,74 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <p className="text-sm text-slate-400 mt-1">
             {isConnected
               ? 'All features active: clipboard syncing, notification mirroring, calls, SMS, and screen stream.'
-              : 'Pair your phone to sync your clipboard, calls, notifications, and photos.'}
+              : 'Connect your phone to sync your clipboard, calls, notifications, and photos.'}
           </p>
         </div>
       </div>
+
+      {/* Prominent Quick Connect Card when NOT connected */}
+      {!isConnected && (
+        <div className="p-6 rounded-3xl bg-gradient-to-r from-indigo-950/70 via-slate-900 to-indigo-950/40 border border-indigo-500/40 shadow-xl space-y-4">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold">
+                <Wifi className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Connect Your Android Phone</h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  1. Open the LinkSync app on your Android phone &nbsp;•&nbsp; 2. Ensure phone and PC are on the same Wi-Fi
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex-1 min-w-[280px]">
+              <input
+                type="text"
+                placeholder="Enter Phone IP shown on phone screen (e.g. 192.168.1.34)"
+                value={manualIp}
+                onChange={(e) => setManualIp(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && manualIp.trim() && onConnectIp?.(manualIp.trim())}
+                className="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
+              />
+            </div>
+
+            <button
+              onClick={() => manualIp.trim() && onConnectIp?.(manualIp.trim())}
+              disabled={isConnecting || !manualIp.trim()}
+              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl flex items-center gap-2 transition-colors shadow-md shadow-indigo-600/30"
+            >
+              {isConnecting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
+              Connect Wi-Fi
+            </button>
+
+            <button
+              onClick={() => onConnectUsb?.()}
+              disabled={isConnecting}
+              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl flex items-center gap-2 border border-slate-700 transition-colors"
+              title="Plug your phone into PC with USB Cable and enable USB Debugging"
+            >
+              <Usb className="w-3.5 h-3.5 text-emerald-400" /> Connect via USB
+            </button>
+
+            <button
+              onClick={() => onOpenPairing?.()}
+              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-indigo-400 text-xs font-semibold rounded-xl flex items-center gap-1.5 border border-slate-700 transition-colors"
+            >
+              <Search className="w-3.5 h-3.5" /> Full Scanner / QR
+            </button>
+          </div>
+
+          {connectionStatus && (
+            <div className="text-xs px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>{connectionStatus}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Primary Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

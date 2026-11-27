@@ -43,11 +43,30 @@ export const App: React.FC = () => {
   const [clipboardHistory, setClipboardHistory] = useState<ClipboardItem[]>([]);
   const [autoSyncClipboard, setAutoSyncClipboard] = useState(true);
 
+  // Connection feedback state
+  const [connectionStatus, setConnectionStatus] = useState('');
+  const [isConnecting, setIsConnecting] = useState(false);
+
   // Initial load & connection listeners
   useEffect(() => {
-    // Check saved IP or try default 127.0.0.1
-    const savedIp = localStorage.getItem('linksync_target_ip') || '127.0.0.1';
-    connectToTarget(savedIp);
+    // Start background UDP discovery immediately on launch
+    if ((window as any).linksync?.discoverDevices) {
+      (window as any).linksync.discoverDevices();
+      (window as any).linksync.onDeviceDiscovered?.((dev: DeviceInfo) => {
+        if (!isConnected && dev && dev.ip) {
+          setConnectionStatus(`Found phone: ${dev.name} (${dev.ip}). Connecting...`);
+          connectToTarget(dev.ip, dev.httpPort, dev.wsPort);
+        }
+      });
+    }
+
+    // Check saved IP or prompt for connection
+    const savedIp = localStorage.getItem('linksync_target_ip');
+    if (savedIp) {
+      connectToTarget(savedIp);
+    } else {
+      setConnectionStatus('Ready to connect. Enter your Phone IP above or click "Connect via USB".');
+    }
 
     // Watch Windows clipboard
     if ((window as any).linksync?.onClipboardChanged) {
@@ -67,14 +86,34 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  const connectToTarget = (ip: string, httpPort = 8080, wsPort = 8088) => {
+  const connectToTarget = async (ip: string, httpPort = 8080, wsPort = 8088) => {
+    setIsConnecting(true);
+    setConnectionStatus(`Connecting to ${ip}:${httpPort}...`);
     localStorage.setItem('linksync_target_ip', ip);
     api.setTarget(ip, httpPort, wsPort);
+
+    // Try HTTP status probe to verify reachability
+    try {
+      const status = await api.getStatus();
+      if (status && (status.name || status.model)) {
+        setDevice(status);
+        setIsConnected(true);
+        setConnectionStatus(`Connected to ${status.name || status.model} (${ip})`);
+        setIsConnecting(false);
+        refreshAllData();
+        return;
+      }
+    } catch (_) {
+      setConnectionStatus(`Could not reach ${ip}:${httpPort}. Make sure LinkSync is open on phone and on the same Wi-Fi.`);
+      setIsConnecting(false);
+    }
 
     // Listen to WebSocket connection state
     api.on('connection', ({ connected }) => {
       setIsConnected(connected);
       if (connected) {
+        setIsConnecting(false);
+        setConnectionStatus(`Connected to ${ip}!`);
         refreshAllData();
       }
     });
@@ -83,6 +122,8 @@ export const App: React.FC = () => {
     api.on('DEVICE_CONNECTED', (info: DeviceInfo) => {
       setDevice(info);
       setIsConnected(true);
+      setIsConnecting(false);
+      setConnectionStatus(`Connected to ${info.name || 'Phone'}`);
     });
 
     // Listen to incoming clipboard from phone!
@@ -225,6 +266,29 @@ export const App: React.FC = () => {
     setPhotos((prev) => prev.filter((p) => p.id !== id));
   };
 
+  const handleUsbConnect = async () => {
+    setIsConnecting(true);
+    setConnectionStatus('Checking for phone connected via USB cable (ADB)...');
+    try {
+      if ((window as any).linksync?.connectUsbAdb) {
+        const res = await (window as any).linksync.connectUsbAdb();
+        if (res.success) {
+          setConnectionStatus(`USB connection established (${res.device}). Connecting...`);
+          connectToTarget('127.0.0.1');
+        } else {
+          setConnectionStatus(res.error || 'No phone detected over USB. Enable USB Debugging in Developer Options.');
+          setIsConnecting(false);
+        }
+      } else {
+        setConnectionStatus('Desktop bridge unavailable for USB ADB.');
+        setIsConnecting(false);
+      }
+    } catch (err: any) {
+      setConnectionStatus(`USB ADB error: ${err.message}`);
+      setIsConnecting(false);
+    }
+  };
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
       {/* Sidebar Navigation */}
@@ -266,6 +330,11 @@ export const App: React.FC = () => {
               onReplyNotification={handleReplyNotification}
               onDismissNotification={handleDismissNotification}
               onOpenPhoto={() => setCurrentView('photos')}
+              onConnectIp={(ip) => connectToTarget(ip)}
+              onConnectUsb={handleUsbConnect}
+              onOpenPairing={() => setIsPairingOpen(true)}
+              connectionStatus={connectionStatus}
+              isConnecting={isConnecting}
             />
           )}
 

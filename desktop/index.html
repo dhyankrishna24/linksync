@@ -42,6 +42,12 @@
             return window.pywebview.api.discover_devices();
           }
         },
+        connectUsbAdb: function() {
+          if (window.pywebview && window.pywebview.api && window.pywebview.api.connect_usb_adb) {
+            return window.pywebview.api.connect_usb_adb();
+          }
+          return Promise.resolve({ success: false, error: "Native desktop bridge required for USB ADB" });
+        },
         onDeviceDiscovered: function(callback) {
           window._linksyncDeviceListeners.push(callback);
           return function() {

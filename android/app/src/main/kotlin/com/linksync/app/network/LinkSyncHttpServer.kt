@@ -33,7 +33,7 @@ class LinkSyncHttpServer(
         val uri = session.uri
         val method = session.method
 
-        // Enable CORS for all requests
+        // Enable CORS & Private Network Access for all requests
         val response = try {
             handleRequest(session, uri, method)
         } catch (e: Exception) {
@@ -43,13 +43,20 @@ class LinkSyncHttpServer(
 
         response.addHeader("Access-Control-Allow-Origin", "*")
         response.addHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        response.addHeader("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        response.addHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Range, X-Requested-With, Access-Control-Request-Private-Network")
+        response.addHeader("Access-Control-Allow-Private-Network", "true")
+        response.addHeader("Access-Control-Max-Age", "86400")
         return response
     }
 
     private fun handleRequest(session: IHTTPSession, uri: String, method: Method): Response {
         if (method == Method.OPTIONS) {
-            return newFixedLengthResponse(Response.Status.OK, "text/plain", "")
+            val preflight = newFixedLengthResponse(Response.Status.OK, "text/plain", "OK")
+            preflight.addHeader("Access-Control-Allow-Origin", "*")
+            preflight.addHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+            preflight.addHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Range, X-Requested-With, Access-Control-Request-Private-Network")
+            preflight.addHeader("Access-Control-Allow-Private-Network", "true")
+            return preflight
         }
 
         return when {

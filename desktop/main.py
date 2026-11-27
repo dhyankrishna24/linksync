@@ -45,6 +45,24 @@ class DesktopApi:
         discovery.broadcast_ping()
         return discovery.get_devices()
 
+    def connect_usb_adb(self) -> dict:
+        """Forward ports via ADB and connect over USB."""
+        try:
+            res = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=5)
+            lines = [l.strip() for l in res.stdout.strip().splitlines() if l.strip() and not l.startswith("*")]
+            devices = [l.split()[0] for l in lines[1:] if "device" in l and not "offline" in l]
+            if not devices:
+                return {
+                    "success": False,
+                    "error": "No phone detected via USB. Enable 'USB Debugging' in Developer Options on your phone and plug in USB cable."
+                }
+
+            subprocess.run(["adb", "forward", "tcp:8080", "tcp:8080"], check=True, timeout=5)
+            subprocess.run(["adb", "forward", "tcp:8088", "tcp:8088"], check=True, timeout=5)
+            return {"success": True, "ip": "127.0.0.1", "device": devices[0]}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
     def open_folder(self, folder_path: str = "") -> bool:
         """Open downloads directory or specified folder in Windows Explorer."""
         try:
