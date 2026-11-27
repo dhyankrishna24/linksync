@@ -3,9 +3,25 @@
 @tailwind utilities;
 
 @layer base {
+  * {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
   body {
     @apply bg-slate-950 text-slate-100 antialiased;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    cursor: default;
+  }
+
+  button, [role="button"], a, input[type="button"], input[type="submit"] {
+    cursor: pointer !important;
+  }
+
+  input, textarea, [contenteditable="true"] {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    cursor: text !important;
   }
 }
 

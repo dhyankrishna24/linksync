@@ -1,0 +1,101 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e10]:
+        - heading "LinkSync PRO" [level=1] [ref=e11]:
+          - text: LinkSync
+          - generic [ref=e12]: PRO
+        - paragraph [ref=e13]: Phone Link Alternative
+      - navigation [ref=e14]:
+        - button "Dashboard" [ref=e15] [cursor=pointer]
+        - button "Notifications" [ref=e23] [cursor=pointer]
+        - button "Messages" [ref=e29] [cursor=pointer]
+        - button "Calls & Dialer" [ref=e34] [cursor=pointer]
+        - button "Photos" [ref=e39] [cursor=pointer]
+        - button "Screen Mirror" [ref=e46] [cursor=pointer]
+        - button "File Transfer" [ref=e51] [cursor=pointer]
+        - button "Clipboard Sync" [ref=e60] [cursor=pointer]
+        - button "Contacts" [ref=e67] [cursor=pointer]
+        - button "Settings" [ref=e75] [cursor=pointer]
+    - generic [ref=e82]:
+      - generic [ref=e83]: No Phone Paired
+      - generic [ref=e87]:
+        - generic [ref=e88]: Not connected
+        - button "Pair Phone" [ref=e89] [cursor=pointer]
+  - generic [ref=e93]:
+    - banner [ref=e94]:
+      - generic [ref=e95]: Waiting for phone connection on local Wi-Fi...
+      - button "Refresh connection" [ref=e105] [cursor=pointer]
+    - main [ref=e111]:
+      - generic [ref=e112]:
+        - generic [ref=e114]:
+          - heading "Welcome to LinkSync" [level=2] [ref=e115]
+          - paragraph [ref=e116]: Connect your phone to sync your clipboard, calls, notifications, and photos.
+        - generic [ref=e117]:
+          - generic [ref=e125]:
+            - heading "Connect Your Android Phone" [level=3] [ref=e126]
+            - paragraph [ref=e127]: 1. Open the LinkSync app on your Android phone • 2. Ensure phone and PC are on the same Wi-Fi
+          - generic [ref=e128]:
+            - textbox "Enter Phone IP shown on phone screen (e.g. 192.168.1.34)" [ref=e130]: 192.168.1.33
+            - button "Connect Wi-Fi" [disabled] [ref=e131]
+            - button "Connect via USB" [disabled] [ref=e137]
+            - button "Full Scanner / QR" [ref=e146] [cursor=pointer]
+          - generic [ref=e150]: Connecting to 192.168.1.33:8080...
+        - generic [ref=e154]:
+          - generic [ref=e155]:
+            - generic [ref=e156]:
+              - generic [ref=e157]:
+                - heading "Live Clipboard" [level=3] [ref=e163]
+                - button "History" [ref=e164] [cursor=pointer]
+              - generic [ref=e167]: Clipboard is currently empty.
+            - generic [ref=e168]:
+              - textbox "Push text to phone clipboard..." [ref=e169]
+              - button [ref=e170] [cursor=pointer]
+          - generic [ref=e174]:
+            - heading "Quick Actions" [level=3] [ref=e175]
+            - generic [ref=e176]:
+              - button "Screen Mirror Stream phone screen" [ref=e177] [cursor=pointer]:
+                - generic [ref=e180]: Screen Mirror
+                - generic [ref=e181]: Stream phone screen
+              - button "Send Files Instant wireless drop" [ref=e182] [cursor=pointer]:
+                - generic [ref=e189]: Send Files
+                - generic [ref=e190]: Instant wireless drop
+              - button "Dial Phone Make call from PC" [ref=e191] [cursor=pointer]:
+                - generic [ref=e194]: Dial Phone
+                - generic [ref=e195]: Make call from PC
+              - button "Photo Gallery Browse camera roll" [ref=e196] [cursor=pointer]:
+                - generic [ref=e201]: Photo Gallery
+                - generic [ref=e202]: Browse camera roll
+          - generic [ref=e203]:
+            - generic [ref=e204]:
+              - heading "Phone Status" [level=3] [ref=e205]
+              - generic [ref=e206]: Online
+            - generic [ref=e207]:
+              - generic [ref=e208]:
+                - generic [ref=e209]: "Model:"
+                - generic [ref=e210]: Android Phone
+              - generic [ref=e211]:
+                - generic [ref=e212]: "OS Version:"
+                - generic [ref=e213]: Android 14
+              - generic [ref=e214]:
+                - generic [ref=e215]: "Battery Level:"
+                - generic [ref=e216]: 0%
+            - generic [ref=e218]:
+              - generic [ref=e219]: "Wi-Fi: Connected"
+              - generic [ref=e220]: "IP: 127.0.0.1"
+        - generic [ref=e221]:
+          - generic [ref=e222]:
+            - generic [ref=e223]:
+              - heading "Recent Notifications" [level=3] [ref=e228]
+              - button "View all (0)" [ref=e229] [cursor=pointer]
+            - generic [ref=e232]: No active notifications
+          - generic [ref=e234]:
+            - generic [ref=e235]:
+              - heading "Recent Conversations" [level=3] [ref=e239]
+              - button "Open Messages" [ref=e240] [cursor=pointer]
+            - generic [ref=e243]: No recent SMS messages
+        - generic [ref=e245]:
+          - generic [ref=e246]:
+            - heading "Recent Photos" [level=3] [ref=e252]
+            - button "Browse all photos" [ref=e253] [cursor=pointer]
+          - generic [ref=e256]: No photos loaded yet

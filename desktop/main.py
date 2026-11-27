@@ -126,7 +126,7 @@ def start_app():
         height=820,
         min_size=(900, 600),
         background_color='#020617',
-        text_select=True
+        text_select=False
     )
     api.set_window(window)
 
