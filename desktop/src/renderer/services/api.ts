@@ -10,8 +10,8 @@ import {
 } from '../types';
 
 export class LinkSyncApiClient {
-  private baseUrl: string = 'http://127.0.0.1:8080';
-  private wsUrl: string = 'ws://127.0.0.1:8088';
+  private baseUrl: string = 'http://192.168.1.33:8080';
+  private wsUrl: string = 'ws://192.168.1.33:8088';
   private ws: WebSocket | null = null;
   private eventListeners: Map<string, Set<(data: any) => void>> = new Map();
   private reconnectTimer: any = null;
@@ -72,7 +72,7 @@ export class LinkSyncApiClient {
       this.reconnectTimer = setTimeout(() => {
         this.reconnectTimer = null;
         this.connectWebSocket();
-      }, 4000);
+      }, 3500);
     }
   }
 
@@ -102,20 +102,35 @@ export class LinkSyncApiClient {
     }
   }
 
+  // Resilient fetch: attempts direct connection first; on CORS/Private Network block falls back to local Python proxy
+  private async safeFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
+    const directUrl = `${this.baseUrl}${endpoint}`;
+    try {
+      const res = await fetch(directUrl, options);
+      if (res.ok || res.status < 400) {
+        return res;
+      }
+    } catch (_) {}
+
+    // Fallback via desktop proxy
+    const proxyUrl = `/proxy?url=${encodeURIComponent(directUrl)}`;
+    return fetch(proxyUrl, options);
+  }
+
   // HTTP API Calls
   async getStatus(): Promise<DeviceInfo> {
-    const res = await fetch(`${this.baseUrl}/api/status`);
+    const res = await this.safeFetch('/api/status');
     return res.json();
   }
 
   async getClipboard(): Promise<string> {
-    const res = await fetch(`${this.baseUrl}/api/clipboard`);
+    const res = await this.safeFetch('/api/clipboard');
     const data = await res.json();
     return data.text || '';
   }
 
   async setClipboard(text: string): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/clipboard`, {
+    const res = await this.safeFetch('/api/clipboard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text })
@@ -125,12 +140,12 @@ export class LinkSyncApiClient {
   }
 
   async getNotifications(): Promise<NotificationItem[]> {
-    const res = await fetch(`${this.baseUrl}/api/notifications`);
+    const res = await this.safeFetch('/api/notifications');
     return res.json();
   }
 
   async dismissNotification(key: string): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/notifications/dismiss?key=${encodeURIComponent(key)}`, {
+    const res = await this.safeFetch(`/api/notifications/dismiss?key=${encodeURIComponent(key)}`, {
       method: 'POST'
     });
     const data = await res.json();
@@ -138,7 +153,7 @@ export class LinkSyncApiClient {
   }
 
   async replyNotification(key: string, message: string): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/notifications/reply`, {
+    const res = await this.safeFetch('/api/notifications/reply', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key, message })
@@ -148,17 +163,17 @@ export class LinkSyncApiClient {
   }
 
   async getSmsThreads(): Promise<SmsThread[]> {
-    const res = await fetch(`${this.baseUrl}/api/sms/threads`);
+    const res = await this.safeFetch('/api/sms/threads');
     return res.json();
   }
 
   async getSmsMessages(threadId: string): Promise<SmsMessage[]> {
-    const res = await fetch(`${this.baseUrl}/api/sms/messages?threadId=${encodeURIComponent(threadId)}`);
+    const res = await this.safeFetch(`/api/sms/messages?threadId=${encodeURIComponent(threadId)}`);
     return res.json();
   }
 
   async sendSms(address: string, message: string): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/sms/send`, {
+    const res = await this.safeFetch('/api/sms/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ address, message })
@@ -168,12 +183,12 @@ export class LinkSyncApiClient {
   }
 
   async getCallLogs(): Promise<CallLogItem[]> {
-    const res = await fetch(`${this.baseUrl}/api/calls`);
+    const res = await this.safeFetch('/api/calls');
     return res.json();
   }
 
   async dialNumber(number: string): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/calls/dial`, {
+    const res = await this.safeFetch('/api/calls/dial', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ number })
@@ -183,15 +198,14 @@ export class LinkSyncApiClient {
   }
 
   async getContacts(query?: string): Promise<ContactItem[]> {
-    const url = query ? `${this.baseUrl}/api/contacts?q=${encodeURIComponent(query)}` : `${this.baseUrl}/api/contacts`;
-    const res = await fetch(url);
+    const url = query ? `/api/contacts?q=${encodeURIComponent(query)}` : `/api/contacts`;
+    const res = await this.safeFetch(url);
     return res.json();
   }
 
   async getPhotos(limit: number = 60, offset: number = 0): Promise<PhotoItem[]> {
-    const res = await fetch(`${this.baseUrl}/api/photos?limit=${limit}&offset=${offset}`);
+    const res = await this.safeFetch(`/api/photos?limit=${limit}&offset=${offset}`);
     const data: PhotoItem[] = await res.json();
-    // Resolve full URLs
     return data.map((item) => ({
       ...item,
       thumbnailUrl: `${this.baseUrl}${item.thumbnailUrl}`,
@@ -200,7 +214,7 @@ export class LinkSyncApiClient {
   }
 
   async deletePhoto(id: string): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/photos/${id}`, {
+    const res = await this.safeFetch(`/api/photos/${id}`, {
       method: 'DELETE'
     });
     const data = await res.json();
@@ -235,18 +249,18 @@ export class LinkSyncApiClient {
   }
 
   async toggleFindPhone(): Promise<{ isRinging: boolean }> {
-    const res = await fetch(`${this.baseUrl}/api/control/find-phone`, { method: 'POST' });
+    const res = await this.safeFetch('/api/control/find-phone', { method: 'POST' });
     return res.json();
   }
 
   async setRingMode(mode: 'normal' | 'vibrate' | 'silent'): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/control/ring-mode?mode=${mode}`, { method: 'POST' });
+    const res = await this.safeFetch(`/api/control/ring-mode?mode=${mode}`, { method: 'POST' });
     const data = await res.json();
     return data.success;
   }
 
   async toggleTorch(enabled: boolean): Promise<boolean> {
-    const res = await fetch(`${this.baseUrl}/api/control/torch?enabled=${enabled}`, { method: 'POST' });
+    const res = await this.safeFetch(`/api/control/torch?enabled=${enabled}`, { method: 'POST' });
     const data = await res.json();
     return data.success;
   }

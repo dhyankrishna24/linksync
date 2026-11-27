@@ -24,7 +24,7 @@ export const PairingModal: React.FC<PairingModalProps> = ({
   onConnect
 }) => {
   const [activeTab, setActiveTab] = useState<'scan' | 'manual' | 'qr'>('scan');
-  const [targetIp, setTargetIp] = useState('192.168.1.');
+  const [targetIp, setTargetIp] = useState('192.168.1.33');
   const [httpPort, setHttpPort] = useState('8080');
   const [wsPort, setWsPort] = useState('8088');
   const [discoveredDevices, setDiscoveredDevices] = useState<DeviceInfo[]>([]);

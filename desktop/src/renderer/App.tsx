@@ -60,13 +60,10 @@ export const App: React.FC = () => {
       });
     }
 
-    // Check saved IP or prompt for connection
+    // Check saved IP or default to 192.168.1.33
     const savedIp = localStorage.getItem('linksync_target_ip');
-    if (savedIp) {
-      connectToTarget(savedIp);
-    } else {
-      setConnectionStatus('Ready to connect. Enter your Phone IP above or click "Connect via USB".');
-    }
+    const targetIp = (savedIp && savedIp !== '127.0.0.1') ? savedIp : '192.168.1.33';
+    connectToTarget(targetIp);
 
     // Watch Windows clipboard
     if ((window as any).linksync?.onClipboardChanged) {

@@ -58,7 +58,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   isConnecting
 }) => {
   const [clipInput, setClipInput] = useState('');
-  const [manualIp, setManualIp] = useState('');
+  const [manualIp, setManualIp] = useState('192.168.1.33');
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
 
   const handleSendClip = () => {
