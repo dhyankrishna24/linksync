@@ -21,6 +21,7 @@ export const ScreenMirrorView: React.FC<ScreenMirrorViewProps> = ({ isConnected 
   const [fps, setFps] = useState(0);
   const [frameCount, setFrameCount] = useState(0);
   const [isStreaming, setIsStreaming] = useState(true);
+  const [hasFrames, setHasFrames] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export const ScreenMirrorView: React.FC<ScreenMirrorViewProps> = ({ isConnected 
           canvas.height = img.height;
         }
         ctx.drawImage(img, 0, 0);
+        setHasFrames(true);
 
         currentFrames++;
         const now = performance.now();
@@ -143,6 +145,19 @@ export const ScreenMirrorView: React.FC<ScreenMirrorViewProps> = ({ isConnected 
             <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-slate-400">
               <Smartphone className="w-10 h-10 text-slate-600 mb-2 animate-pulse" />
               <p className="text-xs">Connect phone on local Wi-Fi to start screen mirroring</p>
+            </div>
+          )}
+
+          {isConnected && !hasFrames && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-950/95 text-slate-300">
+              <Smartphone className="w-12 h-12 text-indigo-400 mb-3 animate-pulse" />
+              <h4 className="text-sm font-bold text-white mb-1">Ready to Stream Phone Screen</h4>
+              <p className="text-xs text-slate-400 max-w-xs leading-relaxed mb-4">
+                Tap <strong className="text-white">"Start Screen Stream to PC"</strong> on the LinkSync app on your phone, then tap <strong className="text-white">"Start now"</strong>.
+              </p>
+              <div className="text-[11px] px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                Tip: For mouse control, enable "LinkSync" in Android Accessibility settings.
+              </div>
             </div>
           )}
         </div>

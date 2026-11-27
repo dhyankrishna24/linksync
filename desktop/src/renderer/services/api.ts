@@ -240,10 +240,33 @@ export class LinkSyncApiClient {
         if (xhr.status >= 200 && xhr.status < 300) {
           resolve(true);
         } else {
-          reject(new Error(xhr.statusText));
+          // Fallback via desktop proxy
+          const proxyXhr = new XMLHttpRequest();
+          proxyXhr.open('POST', `/proxy?url=${encodeURIComponent(`${this.baseUrl}/api/files/upload?filename=${encodeURIComponent(file.name)}`)}`);
+          proxyXhr.onload = () => {
+            if (proxyXhr.status >= 200 && proxyXhr.status < 300) {
+              resolve(true);
+            } else {
+              reject(new Error(proxyXhr.statusText));
+            }
+          };
+          proxyXhr.onerror = () => reject(new Error('Upload failed'));
+          proxyXhr.send(formData);
         }
       };
-      xhr.onerror = () => reject(new Error('Network error during upload'));
+      xhr.onerror = () => {
+        const proxyXhr = new XMLHttpRequest();
+        proxyXhr.open('POST', `/proxy?url=${encodeURIComponent(`${this.baseUrl}/api/files/upload?filename=${encodeURIComponent(file.name)}`)}`);
+        proxyXhr.onload = () => {
+          if (proxyXhr.status >= 200 && proxyXhr.status < 300) {
+            resolve(true);
+          } else {
+            reject(new Error('Proxy upload failed'));
+          }
+        };
+        proxyXhr.onerror = () => reject(new Error('Network error during upload'));
+        proxyXhr.send(formData);
+      };
       xhr.send(formData);
     });
   }

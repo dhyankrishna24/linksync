@@ -109,15 +109,15 @@ class DeviceControlHelper(private val context: Context) {
         return try {
             val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
             val cameraId = cameraManager.cameraIdList.firstOrNull { id ->
-                val chars = cameraManager.getCameraCharacteristics(id)
-                chars.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            }
-            if (cameraId != null) {
-                cameraManager.setTorchMode(cameraId, enabled)
-                true
-            } else {
-                false
-            }
+                try {
+                    val chars = cameraManager.getCameraCharacteristics(id)
+                    chars.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                } catch (_: Exception) {
+                    false
+                }
+            } ?: cameraManager.cameraIdList.firstOrNull() ?: "0"
+            cameraManager.setTorchMode(cameraId, enabled)
+            true
         } catch (e: Exception) {
             Log.e(TAG, "Error toggling flashlight", e)
             false

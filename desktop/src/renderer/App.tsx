@@ -30,6 +30,7 @@ export const App: React.FC = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [isPairingOpen, setIsPairingOpen] = useState(false);
   const [isRinging, setIsRinging] = useState(false);
+  const [isTorchOn, setIsTorchOn] = useState(false);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [smsThreads, setSmsThreads] = useState<SmsThread[]>([]);
@@ -237,7 +238,11 @@ export const App: React.FC = () => {
   };
 
   const handleToggleFlashlight = async () => {
-    await api.toggleTorch(true);
+    const next = !isTorchOn;
+    try {
+      const ok = await api.toggleTorch(next);
+      if (ok) setIsTorchOn(next);
+    } catch (_) {}
   };
 
   const handleReplyNotification = async (key: string, text: string) => {
@@ -309,6 +314,7 @@ export const App: React.FC = () => {
           onToggleFindPhone={handleToggleFindPhone}
           onSetRingMode={handleSetRingMode}
           onToggleFlashlight={handleToggleFlashlight}
+          isTorchOn={isTorchOn}
           onRefresh={refreshAllData}
         />
 

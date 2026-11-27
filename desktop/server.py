@@ -118,6 +118,35 @@ class LinkSyncHttpHandler(SimpleHTTPRequestHandler):
         self.send_response(404)
         self.end_headers()
 
+    def do_DELETE(self):
+        # Handle DELETE proxy
+        if self.path.startswith('/proxy?'):
+            qs = parse_qs(urlparse(self.path).query)
+            target_url = qs.get('url', [''])[0]
+            if target_url:
+                try:
+                    req = urllib.request.Request(
+                        target_url,
+                        headers={'User-Agent': 'LinkSync-Desktop'},
+                        method='DELETE'
+                    )
+                    with urllib.request.urlopen(req, timeout=10) as resp:
+                        content = resp.read()
+                        self.send_response(resp.status)
+                        self.send_header('Content-Type', resp.headers.get('Content-Type', 'application/json'))
+                        self.end_headers()
+                        self.wfile.write(content)
+                        return
+                except Exception as e:
+                    self.send_response(502)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({'error': str(e)}).encode())
+                    return
+
+        self.send_response(404)
+        self.end_headers()
+
     def log_message(self, format, *args):
         pass
 

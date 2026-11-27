@@ -32,9 +32,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.media.projection.MediaProjectionManager
 import androidx.core.content.ContextCompat
 import com.linksync.app.services.LinkSyncForegroundService
 import com.linksync.app.services.NotificationCollectorService
+import com.linksync.app.services.ScreenMirrorService
+import com.linksync.app.services.RemoteAccessibilityService
 
 class MainActivity : ComponentActivity() {
 
@@ -112,6 +115,7 @@ fun MainScreen(
     var isServiceRunning by remember { mutableStateOf(LinkSyncForegroundService.instance != null) }
     var ipAddress by remember { mutableStateOf("127.0.0.1") }
     var isConnectedToPc by remember { mutableStateOf(false) }
+    var isScreenMirrorActive by remember { mutableStateOf(ScreenMirrorService.isStreaming.get()) }
 
     // Check permissions
     var hasSmsPermission by remember {
@@ -123,6 +127,17 @@ fun MainScreen(
     var hasContactsPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED)
     }
+    val storagePermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Manifest.permission.READ_MEDIA_IMAGES
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+    var hasStoragePermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, storagePermission) == PackageManager.PERMISSION_GRANTED)
+    }
+    var hasCameraPermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -130,6 +145,29 @@ fun MainScreen(
         hasSmsPermission = results[Manifest.permission.READ_SMS] == true
         hasCallLogPermission = results[Manifest.permission.READ_CALL_LOG] == true
         hasContactsPermission = results[Manifest.permission.READ_CONTACTS] == true
+        hasStoragePermission = results[storagePermission] == true
+        hasCameraPermission = results[Manifest.permission.CAMERA] == true
+    }
+
+    val mediaProjectionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK && result.data != null) {
+            val serviceIntent = Intent(context, ScreenMirrorService::class.java).apply {
+                action = ScreenMirrorService.ACTION_START
+                putExtra(ScreenMirrorService.EXTRA_RESULT_CODE, result.resultCode)
+                putExtra(ScreenMirrorService.EXTRA_RESULT_DATA, result.data)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
+            isScreenMirrorActive = true
+            Toast.makeText(context, "Screen Mirroring started!", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(context, "Screen Mirroring permission denied", Toast.LENGTH_SHORT).show()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -276,6 +314,63 @@ fun MainScreen(
                 }
             }
 
+            // Live Screen Mirror Stream Card
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isScreenMirrorActive) Color(0xFF1E3A8A) else MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.Smartphone,
+                                    contentDescription = null,
+                                    tint = if (isScreenMirrorActive) Color(0xFF60A5FA) else MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text("Live Screen Mirror Stream", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text(
+                                        text = if (isScreenMirrorActive) "Stream is active (30 FPS to PC)" else "Stream screen to PC in real time",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                if (isScreenMirrorActive) {
+                                    val stopIntent = Intent(context, ScreenMirrorService::class.java).apply {
+                                        action = ScreenMirrorService.ACTION_STOP
+                                    }
+                                    context.startService(stopIntent)
+                                    isScreenMirrorActive = false
+                                } else {
+                                    val projectionManager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                                    mediaProjectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isScreenMirrorActive) Color(0xFFDC2626) else MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (isScreenMirrorActive) "Stop Screen Streaming" else "Start Screen Stream to PC")
+                        }
+                    }
+                }
+            }
+
             // Permissions Checklist
             item {
                 Text(
@@ -346,10 +441,34 @@ fun MainScreen(
 
             item {
                 PermissionItem(
+                    icon = Icons.Default.Image,
+                    title = "Photos & Storage Access",
+                    subtitle = "Allows PC to browse, view, and save phone photos",
+                    granted = hasStoragePermission,
+                    onGrant = {
+                        permissionLauncher.launch(arrayOf(storagePermission))
+                    }
+                )
+            }
+
+            item {
+                PermissionItem(
+                    icon = Icons.Default.CameraAlt,
+                    title = "Camera & Flashlight",
+                    subtitle = "Allows PC to toggle phone flashlight remotely",
+                    granted = hasCameraPermission,
+                    onGrant = {
+                        permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                    }
+                )
+            }
+
+            item {
+                PermissionItem(
                     icon = Icons.Default.TouchApp,
                     title = "Remote Screen Touch (Accessibility)",
                     subtitle = "Enables mouse clicks and swipe control from your PC",
-                    granted = false,
+                    granted = RemoteAccessibilityService.instance != null,
                     onGrant = onRequestAccessibility
                 )
             }

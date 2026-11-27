@@ -71,6 +71,13 @@ export const PhotosView: React.FC<PhotosViewProps> = ({
                 alt={photo.displayName}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  const proxySrc = `/proxy?url=${encodeURIComponent(photo.thumbnailUrl)}`;
+                  if (!target.src.includes('/proxy?')) {
+                    target.src = proxySrc;
+                  }
+                }}
               />
 
               {/* Hover Overlay with Quick Actions */}
@@ -157,6 +164,13 @@ export const PhotosView: React.FC<PhotosViewProps> = ({
                 src={selectedPhoto.fullUrl}
                 alt={selectedPhoto.displayName}
                 className="max-h-[70vh] max-w-full rounded-xl object-contain shadow-lg"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  const proxySrc = `/proxy?url=${encodeURIComponent(selectedPhoto.fullUrl)}`;
+                  if (!target.src.includes('/proxy?')) {
+                    target.src = proxySrc;
+                  }
+                }}
               />
             </div>
           </div>

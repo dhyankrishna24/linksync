@@ -19,6 +19,7 @@ interface TopBarProps {
   device: DeviceInfo | null;
   isConnected: boolean;
   isRinging: boolean;
+  isTorchOn?: boolean;
   onToggleFindPhone: () => void;
   onSetRingMode: (mode: 'normal' | 'vibrate' | 'silent') => void;
   onToggleFlashlight: () => void;
@@ -29,6 +30,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   device,
   isConnected,
   isRinging,
+  isTorchOn = false,
   onToggleFindPhone,
   onSetRingMode,
   onToggleFlashlight,
@@ -144,8 +146,12 @@ export const TopBar: React.FC<TopBarProps> = ({
             {/* Flashlight toggle */}
             <button
               onClick={onToggleFlashlight}
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors"
-              title="Toggle Flashlight"
+              className={`p-2 rounded-lg border transition-colors ${
+                isTorchOn
+                  ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold shadow-md shadow-amber-500/20'
+                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700'
+              }`}
+              title={isTorchOn ? 'Turn Flashlight Off' : 'Turn Flashlight On'}
             >
               <Flashlight className="w-3.5 h-3.5" />
             </button>

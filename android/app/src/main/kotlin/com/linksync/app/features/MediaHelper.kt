@@ -31,7 +31,7 @@ class MediaHelper(private val context: Context) {
         )
 
         try {
-            val sortOrder = "${MediaStore.Images.Media.DATE_TAKEN} DESC LIMIT $limit OFFSET $offset"
+            val sortOrder = "${MediaStore.Images.Media.DATE_TAKEN} DESC"
             val cursor = context.contentResolver.query(
                 uri,
                 projection,
@@ -49,21 +49,30 @@ class MediaHelper(private val context: Context) {
                 val widthIdx = it.getColumnIndex(MediaStore.Images.Media.WIDTH)
                 val heightIdx = it.getColumnIndex(MediaStore.Images.Media.HEIGHT)
 
+                var current = 0
                 while (it.moveToNext()) {
+                    if (current < offset) {
+                        current++
+                        continue
+                    }
+                    if (photos.size >= limit) {
+                        break
+                    }
                     val id = it.getLong(idIdx)
                     photos.add(
                         PhotoPayload(
                             id = id.toString(),
                             displayName = it.getString(nameIdx) ?: "Photo",
-                            dateTaken = it.getLong(dateIdx),
-                            sizeBytes = it.getLong(sizeIdx),
-                            mimeType = it.getString(mimeIdx) ?: "image/jpeg",
-                            width = it.getInt(widthIdx),
-                            height = it.getInt(heightIdx),
+                            dateTaken = if (dateIdx >= 0) it.getLong(dateIdx) else System.currentTimeMillis(),
+                            sizeBytes = if (sizeIdx >= 0) it.getLong(sizeIdx) else 0L,
+                            mimeType = if (mimeIdx >= 0) (it.getString(mimeIdx) ?: "image/jpeg") else "image/jpeg",
+                            width = if (widthIdx >= 0) it.getInt(widthIdx) else 0,
+                            height = if (heightIdx >= 0) it.getInt(heightIdx) else 0,
                             thumbnailUrl = "/api/photos/$id/thumb",
                             fullUrl = "/api/photos/$id/full"
                         )
                     )
+                    current++
                 }
             }
         } catch (e: Exception) {
@@ -75,17 +84,29 @@ class MediaHelper(private val context: Context) {
     fun getPhotoThumbnailBytes(id: Long, size: Int = 300): ByteArray? {
         return try {
             val contentUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-            val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                context.contentResolver.loadThumbnail(contentUri, Size(size, size), null)
-            } else {
-                @Suppress("DEPRECATION")
-                MediaStore.Images.Thumbnails.getThumbnail(
-                    context.contentResolver,
-                    id,
-                    MediaStore.Images.Thumbnails.MINI_KIND,
-                    null
-                )
+            val bitmap: Bitmap? = try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    context.contentResolver.loadThumbnail(contentUri, Size(size, size), null)
+                } else {
+                    @Suppress("DEPRECATION")
+                    MediaStore.Images.Thumbnails.getThumbnail(
+                        context.contentResolver,
+                        id,
+                        MediaStore.Images.Thumbnails.MINI_KIND,
+                        null
+                    )
+                }
+            } catch (e: Exception) {
+                // Fallback: decode directly with sample size
+                context.contentResolver.openInputStream(contentUri)?.use { stream ->
+                    val options = android.graphics.BitmapFactory.Options().apply {
+                        inSampleSize = 4
+                    }
+                    android.graphics.BitmapFactory.decodeStream(stream, null, options)
+                }
             }
+
+            if (bitmap == null) return null
 
             val stream = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream)
